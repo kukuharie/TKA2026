@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistem Nilai Akademik</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f7ff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #3b82f6;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --radius-m3: 24px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        body { background-color: var(--bg-color); display: flex; justify-content: center; min-height: 100vh; color: var(--text-main); }
+
+        /* Container Mobile-First */
+        #app-container {
+            width: 100%; max-width: 440px; position: relative; padding: 24px 20px 100px 20px; overflow-x: hidden; min-height: 100vh;
+        }
+
+        /* Typography & Utilities */
+        h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; text-align: center; }
+        p.subtitle { font-size: 14px; color: var(--text-muted); text-align: center; margin-bottom: 24px; }
+        
+        /* Glassmorphism Panel */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-m3);
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(148, 163, 184, 0.1);
+            margin-bottom: 20px;
+        }
+
+        /* Bottom Navbar M3 */
+        nav {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px;
+            height: 64px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--glass-border); display: flex; justify-content: space-around; align-items: center;
+            z-index: 1000; padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted);
+            text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+            width: 80px;
+        }
+        .nav-item i { font-size: 20px; transition: transform 0.3s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item.active i { transform: translateY(-2px); }
+
+        /* Pages */
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Pencarian Amplop */
+        .search-wrapper { position: relative; margin-bottom: 24px; }
+        .search-input {
+            width: 100%; padding: 18px 24px; border-radius: var(--radius-m3); border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.7); font-size: 16px; font-weight: 600; outline: none;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); transition: all 0.3s;
+        }
+        .search-input:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+        .btn-search {
+            width: 100%; padding: 16px; border-radius: var(--radius-m3); border: none; background: var(--primary);
+            color: white; font-size: 16px; font-weight: 700; margin-top: 12px; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); transition: transform 0.2s;
+        }
+        .btn-search:active { transform: scale(0.97); }
+
+        /* Loading Spinner */
+        #loading-spinner { display: none; text-align: center; margin: 40px 0; }
+        .spinner {
+            font-size: 40px; color: var(--primary); animation: spin 1s linear infinite; margin-bottom: 16px; display: inline-block;
+        }
+        .loading-text { font-weight: 700; color: var(--primary); animation: pulse 1.2s ease-in-out infinite; }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes pulse { 0%, 100% { opacity: 0.6; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1.02); } }
+
+        /* Kartu Hasil Animasi Bouncing M3 */
+        .result-card { display: none; transform-origin: center; animation: bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.5) translateY(40px); }
+            50% { opacity: 1; transform: scale(1.02) translateY(-10px); }
+            75% { transform: scale(0.98) translateY(5px); }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* Rank Colors */
+        .rank-1 {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0); border: 2px solid #34d399;
+            box-shadow: 0 8px 24px rgba(52, 211, 153, 0.3); background-size: 200% 200%;
+            animation: bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, shimmer 3s linear infinite;
+        }
+        .rank-2 {
+            background: linear-gradient(135deg, #dbaefe, #bfdbfe); border: 2px solid #a78bfa;
+            box-shadow: 0 8px 24px rgba(167, 139, 250, 0.3);
+        }
+        .rank-3 {
+            background: linear-gradient(135deg, #ffedd5, #fdbb74); border: 2px solid #fb923c;
+            box-shadow: 0 8px 24px rgba(251, 146, 60, 0.3);
+        }
+        .rank-other {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+        }
+
+        @keyframes shimmer { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        /* Card Layout Details */
+        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid rgba(0,0,0,0.1); }
+        .student-name { font-size: 18px; font-weight: 800; line-height: 1.3; }
+        .badge-rank { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,0.7); font-weight: 800; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
+        .score-row {
+            display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.6);
+            padding: 14px; border-radius: 16px; margin-bottom: 12px; box-shadow: inset 0 2px 4px rgba(255,255,255,0.5);
+        }
+        .score-left { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .score-title { font-size: 14px; font-weight: 700; color: var(--text-main); }
+        
+        /* Auto width agar tidak nabrak angka */
+        .score-cat { width: fit-content; padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .cat-baik { background: #dcfce7; color: #166534; }
+        .cat-memadai { background: #fef08a; color: #854d0e; }
+        .cat-kurang { background: #fee2e2; color: #991b1b; }
+
+        .score-right { font-size: 22px; font-weight: 800; color: var(--text-main); text-align: right; margin-left: 10px; }
+
+        .card-footer { margin-top: 16px; padding-top: 16px; border-top: 1px dashed rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .avg-label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        .avg-score { font-size: 24px; font-weight: 800; color: var(--primary); }
+
+        /* Home Stats */
+        .stat-box { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .stat-box:last-child { border: none; margin: 0; padding: 0; }
+        .stat-title { font-size: 14px; font-weight: 600; }
+        .stat-val { font-size: 18px; font-weight: 800; color: var(--primary); }
+
+        .chart-container { margin-top: 16px; }
+        .chart-row { display: flex; align-items: center; margin-bottom: 10px; gap: 10px; }
+        .chart-label { width: 70px; font-size: 12px; font-weight: 600; }
+        .chart-bar-bg { flex: 1; height: 12px; background: rgba(0,0,0,0.05); border-radius: 6px; overflow: hidden; position: relative; }
+        .chart-bar-fill { height: 100%; border-radius: 6px; transition: width 1s ease-out; }
+        .fill-baik { background: #34d399; }
+        .fill-memadai { background: #fbbf24; }
+        .fill-kurang { background: #f87171; }
+        .chart-val { font-size: 12px; font-weight: 800; width: 24px; text-align: right; }
+
+        .empty-state { text-align: center; padding: 20px; color: var(--text-muted); font-size: 14px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <main id="page-home" class="page">
+            <h1>Statistik Kelas</h1>
+            <p class="subtitle">Rekapitulasi Nilai Anonim</p>
+
+            <div class="glass-panel">
+                <div style="font-weight: 800; margin-bottom: 16px;"><i class="fa-solid fa-calculator" style="color: var(--primary); margin-right: 8px;"></i>Rata-Rata Kelas</div>
+                <div class="stat-box">
+                    <span class="stat-title">Matematika</span>
+                    <span class="stat-val" id="avg-mtk">0.00</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-title">Bahasa Indonesia</span>
+                    <span class="stat-val" id="avg-bi">0.00</span>
+                </div>
+            </div>
+
+            <div class="glass-panel">
+                <div style="font-weight: 800; margin-bottom: 16px;"><i class="fa-solid fa-square-poll-vertical" style="color: #34d399; margin-right: 8px;"></i>Distribusi Matematika</div>
+                <div class="chart-container" id="chart-mtk"></div>
+            </div>
+
+            <div class="glass-panel">
+                <div style="font-weight: 800; margin-bottom: 16px;"><i class="fa-solid fa-square-poll-vertical" style="color: #fbbf24; margin-right: 8px;"></i>Distribusi B. Indonesia</div>
+                <div class="chart-container" id="chart-bi"></div>
+            </div>
+        </main>
+
+        <main id="page-nilaiku" class="page active">
+            <h1>Cek Nilai Ujian</h1>
+            <p class="subtitle">Masukkan nama untuk membuka amplop</p>
+
+            <div class="search-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="Ketik nama kamu di sini..." autocomplete="off">
+                <button class="btn-search" onclick="processSearch()">
+                    <i class="fa-solid fa-envelope-open-text"></i> Buka Amplop Nilai
+                </button>
+            </div>
+
+            <div id="loading-spinner">
+                <i class="fa-solid fa-circle-notch spinner"></i>
+                <div class="loading-text">Mencari Data Hasil Ujian...</div>
+            </div>
+
+            <div id="empty-state" class="empty-state">
+                <i class="fa-solid fa-magnifying-glass" style="font-size: 32px; margin-bottom: 12px; opacity: 0.5;"></i><br>
+                Siswa tidak ditemukan. Pastikan nama yang diketik benar (Min 2 huruf).
+            </div>
+
+            <div id="result-container"></div>
+        </main>
+
+        <nav>
+            <div class="nav-item" id="nav-home" onclick="switchTab('home')">
+                <i class="fa-solid fa-chart-simple"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item active" id="nav-nilaiku" onclick="switchTab('nilaiku')">
+                <i class="fa-solid fa-address-card"></i>
+                <span>Nilaiku</span>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        // DATA EKSTRAKSI DARI PDF (28 SISWA)
+        const rawData = [
+            { nama: "IVAN TRI GUSTIANTORO", mtk: 30.00, mtkKat: "Kurang", bi: 66.67, biKat: "Memadai" },
+            { nama: "AZZAM ABDILLAH", mtk: 66.67, mtkKat: "Baik", bi: 86.67, biKat: "Baik" },
+            { nama: "AHMAD DWI CANDRA ADI SAPUTRA", mtk: 36.67, mtkKat: "Memadai", bi: 46.67, biKat: "Kurang" },
+            { nama: "AHMAD NIZAM HANIF", mtk: 43.33, mtkKat: "Memadai", bi: 53.33, biKat: "Memadai" },
+            { nama: "YASMINE APRIL YA ZAVARANI", mtk: 40.00, mtkKat: "Memadai", bi: 50.00, biKat: "Memadai" },
+            { nama: "MUHAMMAD SABILILLAH SALIM", mtk: 46.67, mtkKat: "Memadai", bi: 50.00, biKat: "Memadai" },
+            { nama: "MAURA DELASTA FEBRIANA", mtk: 56.67, mtkKat: "Baik", bi: 66.67, biKat: "Memadai" },
+            { nama: "DIMAS PUTRA DWI HARIANTO", mtk: 33.33, mtkKat: "Memadai", bi: 40.00, biKat: "Kurang" },
+            { nama: "AHMAD AGHAM ZAIDAN AFNI", mtk: 60.00, mtkKat: "Baik", bi: 70.00, biKat: "Memadai" },
+            { nama: "ALISHA CAHAYA RIFANDI", mtk: 16.67, mtkKat: "Kurang", bi: 26.67, biKat: "Kurang" },
+            { nama: "MUHAMMAD PUTRA DWI RISKI PRANAJA", mtk: 56.67, mtkKat: "Baik", bi: 53.33, biKat: "Memadai" },
+            { nama: "MELYNDA DWI CANTIKA", mtk: 43.33, mtkKat: "Memadai", bi: 76.67, biKat: "Baik" },
+            { nama: "MOCHAMMAD NASRIEL ALFA REZA", mtk: 40.00, mtkKat: "Memadai", bi: 23.33, biKat: "Kurang" },
+            { nama: "MOCHAMMAD HIKAM FERDIANSYAH", mtk: 33.33, mtkKat: "Memadai", bi: 40.00, biKat: "Kurang" },
+            { nama: "JEFRI DWI SAPUTRA", mtk: 46.67, mtkKat: "Memadai", bi: 70.00, biKat: "Memadai" },
+            { nama: "NATHAN DWI APTA PRAWIRA", mtk: 40.00, mtkKat: "Memadai", bi: 46.67, biKat: "Kurang" },
+            { nama: "LINDA AMELIA PUSPITA SARI", mtk: 46.67, mtkKat: "Memadai", bi: 93.33, biKat: "Baik" },
+            { nama: "ANNISA AMALIA HASANAH", mtk: 43.33, mtkKat: "Memadai", bi: 76.67, biKat: "Baik" },
+            { nama: "RAISA PUTRI SOFIA", mtk: 36.67, mtkKat: "Memadai", bi: 80.00, biKat: "Baik" },
+            { nama: "DZIKRI ALI ALKAFA", mtk: 36.67, mtkKat: "Memadai", bi: 50.00, biKat: "Memadai" },
+            { nama: "AHMAD RAFI AINURRAHMAN", mtk: 46.67, mtkKat: "Memadai", bi: 66.67, biKat: "Memadai" },
+            { nama: "NUR AISYATUL KHOYROH", mtk: 26.67, mtkKat: "Kurang", bi: 46.67, biKat: "Kurang" },
+            { nama: "MUHAMMAD JEFRY KURNIAWAN", mtk: 43.33, mtkKat: "Memadai", bi: 36.67, biKat: "Kurang" },
+            { nama: "KASYARA NARARYAQAF WICAKSONO", mtk: 46.67, mtkKat: "Memadai", bi: 73.33, biKat: "Memadai" },
+            { nama: "MUHAMMAD DIMAS PRANATA", mtk: 46.67, mtkKat: "Memadai", bi: 36.67, biKat: "Kurang" },
+            { nama: "MUHAMAD REZA DWI SEPTIAN", mtk: 36.67, mtkKat: "Memadai", bi: 53.33, biKat: "Memadai" },
+            { nama: "AHZA DANISH RAMADHAN", mtk: 36.67, mtkKat: "Memadai", bi: 40.00, biKat: "Kurang" },
+            { nama: "FATHINIAH MAULIDAH ZAKIEF", mtk: 36.67, mtkKat: "Memadai", bi: 73.33, biKat: "Memadai" }
+        ];
+
+        // LOGIKA PERHITUNGAN RATA-RATA & PERINGKAT OTOMATIS
+        let students = rawData.map(s => {
+            return { ...s, rataRata: ((s.mtk + s.bi) / 2).toFixed(2) };
+        });
+        
+        // Sorting berdasarkan rata-rata tertinggi
+        students.sort((a, b) => b.rataRata - a.rataRata);
+        
+        // Penetapan Peringkat
+        students.forEach((s, index) => {
+            s.rank = index + 1;
+        });
+
+        const totalStudents = students.length;
+
+        // FUNGSI NAVIGASI TAB
+        function switchTab(tab) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(`page-${tab}`).classList.add('active');
+            document.getElementById(`nav-${tab}`).classList.add('active');
+            
+            if (tab === 'home') renderHomeStats();
+        }
+
+        // FUNGSI RENDER STATISTIK HOME (ANONIM)
+        let statsRendered = false;
+        function renderHomeStats() {
+            if (statsRendered) return;
+            
+            let sumMtk = 0, sumBi = 0;
+            let mtkDist = { Baik: 0, Memadai: 0, Kurang: 0 };
+            let biDist = { Baik: 0, Memadai: 0, Kurang: 0 };
+
+            students.forEach(s => {
+                sumMtk += s.mtk; sumBi += s.bi;
+                mtkDist[s.mtkKat]++; biDist[s.biKat]++;
+            });
+
+            document.getElementById('avg-mtk').innerText = (sumMtk / totalStudents).toFixed(2);
+            document.getElementById('avg-bi').innerText = (sumBi / totalStudents).toFixed(2);
+
+            const renderBar = (dist, containerId) => {
+                let html = '';
+                ['Baik', 'Memadai', 'Kurang'].forEach(kat => {
+                    let count = dist[kat];
+                    let pct = (count / totalStudents) * 100;
+                    let cls = kat.toLowerCase();
+                    html += `
+                        <div class="chart-row">
+                            <div class="chart-label">${kat}</div>
+                            <div class="chart-bar-bg">
+                                <div class="chart-bar-fill fill-${cls}" style="width: 0%;" data-w="${pct}%"></div>
+                            </div>
+                            <div class="chart-val">${count}</div>
+                        </div>
+                    `;
+                });
+                document.getElementById(containerId).innerHTML = html;
+            };
+
+            renderBar(mtkDist, 'chart-mtk');
+            renderBar(biDist, 'chart-bi');
+
+            // Trigger animasi bar width
+            setTimeout(() => {
+                document.querySelectorAll('.chart-bar-fill').forEach(bar => {
+                    bar.style.width = bar.getAttribute('data-w');
+                });
+            }, 100);
+
+            statsRendered = true;
+        }
+
+        // FUNGSI PENCARIAN & EFEK DRAMATIS
+        function processSearch() {
+            const query = document.getElementById('searchInput').value.trim().toUpperCase();
+            const resultBox = document.getElementById('result-container');
+            const emptyBox = document.getElementById('empty-state');
+            const spinner = document.getElementById('loading-spinner');
+            
+            resultBox.innerHTML = '';
+            emptyBox.style.display = 'none';
+
+            if (query.length < 2) {
+                alert("Harap ketik minimal 2 huruf nama kamu.");
+                return;
+            }
+
+            // Mulai Loading
+            spinner.style.display = 'block';
+
+            // Filter data
+            const results = students.filter(s => s.nama.includes(query));
+
+            setTimeout(() => {
+                spinner.style.display = 'none';
+
+                if (results.length === 0) {
+                    emptyBox.style.display = 'block';
+                    return;
+                }
+
+                results.forEach(student => {
+                    // Konfigurasi Gaya & Ikon berdasarkan Rank
+                    let rankClass = 'rank-other';
+                    let iconHtml = `<i class="fa-solid fa-hashtag"></i> Rank ${student.rank}`;
+                    
+                    if (student.rank === 1) {
+                        rankClass = 'rank-1';
+                        iconHtml = `<i class="fa-solid fa-trophy" style="color:#059669;"></i> Juara 1`;
+                    } else if (student.rank === 2) {
+                        rankClass = 'rank-2';
+                        iconHtml = `<i class="fa-solid fa-medal" style="color:#7c3aed;"></i> Juara 2`;
+                    } else if (student.rank === 3) {
+                        rankClass = 'rank-3';
+                        iconHtml = `<i class="fa-solid fa-medal" style="color:#c2410c;"></i> Juara 3`;
+                    }
+
+                    // Pembuatan Kartu
+                    const card = document.createElement('div');
+                    card.className = `glass-panel result-card ${rankClass}`;
+                    card.style.display = 'block';
+                    
+                    const katClass = (k) => k === 'Baik' ? 'cat-baik' : k === 'Memadai' ? 'cat-memadai' : 'cat-kurang';
+
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <div class="student-name">${student.nama}</div>
+                            <div class="badge-rank">${iconHtml}</div>
+                        </div>
+
+                        <div class="score-row">
+                            <div class="score-left">
+                                <div class="score-title">Matematika</div>
+                                <div class="score-cat ${katClass(student.mtkKat)}">${student.mtkKat}</div>
+                            </div>
+                            <div class="score-right">${student.mtk.toFixed(2)}</div>
+                        </div>
+
+                        <div class="score-row">
+                            <div class="score-left">
+                                <div class="score-title">Bahasa Indonesia</div>
+                                <div class="score-cat ${katClass(student.biKat)}">${student.biKat}</div>
+                            </div>
+                            <div class="score-right">${student.bi.toFixed(2)}</div>
+                        </div>
+
+                        <div class="card-footer">
+                            <span class="avg-label">Rata-Rata Kombinasi</span>
+                            <span class="avg-score">${student.rataRata}</span>
+                        </div>
+                    `;
+                    resultBox.appendChild(card);
+                });
+
+            }, 1200); // 1.2 detik Loading Dramatis
+        }
+
+        // Jalankan pencarian jika tombol Enter ditekan pada keyboard
+        document.getElementById("searchInput").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                processSearch();
+            }
+        });
+    </script>
+</body>
+</html>
